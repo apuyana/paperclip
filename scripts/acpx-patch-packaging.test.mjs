@@ -24,6 +24,7 @@ import {
   createBundledInstallManifest,
   configureBundledProviderOverrides,
   materializePublishManifest,
+  pinZodOverrides,
   selectBundledDependencyPatches,
   stageBundledEsbuildOptionalDependencies,
   stageBundledProviderOptionalDependencies,
@@ -753,3 +754,17 @@ test("npm builds use corepack instead of requiring a global pnpm", () => {
 });
 
 
+test("payload zod pin replaces nested provider zod overrides", () => {
+  const serverPackage = JSON.parse(readFileSync(new URL("../server/package.json", import.meta.url), "utf8"));
+  const bundled = serverPackage.bundleDependencies ?? serverPackage.bundledDependencies;
+  const { installManifest } = configureBundledProviderOverrides(
+    createBundledInstallManifest(serverPackage, bundled), bundled, rootPackage, profileData,
+  );
+  const nested = JSON.stringify(installManifest.overrides);
+  assert.match(nested, /"zod":"\d+\.\d+\.\d+"/);
+  const pinned = pinZodOverrides({ ...installManifest.overrides, zod: "4.9.9" }, "4.9.9");
+  const zodValues = [...JSON.stringify(pinned).matchAll(/"zod":"([^"]+)"/g)].map(match => match[1]);
+  assert.ok(zodValues.length >= 2);
+  assert.deepEqual([...new Set(zodValues)], ["4.9.9"]);
+  assert.equal(Object.values(pinned).find(value => value?.["@agentclientprotocol/sdk"])?.["@agentclientprotocol/sdk"], "1.4.0");
+});
