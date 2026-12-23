@@ -3823,6 +3823,15 @@ export function createHeartbeatQueue(db: Db, dependencies: HeartbeatQueueDepende
               notInArray(agentWakeupRequests.status, ["skipped", "failed", "cancelled"]),
             )).limit(1).then(rows => rows.length > 0)
           )) return { kind: "skipped" as const };
+          // A disposition repair judges one run. A run admitted after that
+          // judgment (an accepted card's continuation) makes it stale (#16816).
+          const judgedRunId = issueStateGuard?.onlyIfLatestRunId;
+          if (judgedRunId) {
+            const [latest] = await tx.select({ id: heartbeatRuns.id }).from(heartbeatRuns).where(and(
+              eq(heartbeatRuns.companyId, issue.companyId), sql`${heartbeatRuns.contextSnapshot} ->> 'issueId' = ${issue.id}`,
+            )).orderBy(desc(heartbeatRuns.createdAt), desc(heartbeatRuns.id)).limit(1);
+            if (latest?.id !== judgedRunId) return { kind: "skipped" as const };
+          }
           if (
             issueStateGuard &&
             (!issueStateGuard.statuses.includes(issue.status) ||

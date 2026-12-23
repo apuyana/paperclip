@@ -311,6 +311,7 @@ type RecoveryWakeupOptions = {
     statuses: string[];
     assigneeAgentId: string;
     withoutSuccessorOfRunId?: string;
+    onlyIfLatestRunId?: string;
   };
   allowRunCoalescing?: boolean;
 };
@@ -3634,7 +3635,8 @@ export function recoveryService(
             requestedByActorType: "system",
             requestedByActorId: null,
             contextSnapshot: context,
-            ...(input.legacyEpisode ? { issueStateGuard: { statuses: [input.issue.status], assigneeAgentId: agentId } } : {}),
+            ...(input.legacyEpisode ? { issueStateGuard: { statuses: [input.issue.status], assigneeAgentId: agentId,
+              onlyIfLatestRunId: input.latestRun?.id } } : {}),
           });
           scheduledRun = enqueuedRun ?? (await findScheduledRun());
           created = Boolean(enqueuedRun);

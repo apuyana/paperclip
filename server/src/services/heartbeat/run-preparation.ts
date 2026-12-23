@@ -836,6 +836,8 @@ export interface WakeupOptions {
     monitorWakeRequestedAt?: string;
     /** Skip when a wake or run that continues this run already exists. */
     withoutSuccessorOfRunId?: string;
+    /** Skip when this is no longer the latest run of the issue. */
+    onlyIfLatestRunId?: string;
     /** Internal diagnostic only; the callback cannot grant admission. */
     onExecutionDeferred?: (blockerCause: string, recoveryActionId?: string | null) => void;
   };
