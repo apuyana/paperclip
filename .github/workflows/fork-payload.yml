@@ -50,6 +50,24 @@ jobs:
       - name: Pack the managed payload
         run: env -u NODE_ENV bash scripts/pack-managed-payload.sh "$RUNNER_TEMP/payload"
 
+      - name: Show npm diagnostics on failure
+        if: failure()
+        run: |
+          node -v; npm -v; nproc; free -h; df -h / /tmp
+          sudo dmesg | grep -iE 'out of memory|oom-kill|killed process' | tail -20 || true
+          log="$(ls -t "$HOME"/.npm/_logs/*-debug-*.log 2>/dev/null | head -1)"
+          if [[ -n "$log" ]]; then wc -l "$log"; tail -n 150 "$log"; fi
+
+      - name: Upload npm debug logs on failure
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: npm-debug-logs
+          path: ~/.npm/_logs/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Smoke-test the packed payload
         run: |
           set -euo pipefail
@@ -74,6 +92,7 @@ jobs:
           ' "$smoke_dir"
 
       - name: Publish the payload release
+        if: github.ref == 'refs/heads/fork/slim-operational-skill'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

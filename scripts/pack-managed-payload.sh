@@ -83,8 +83,11 @@ fi
 # prepare-bundled-package.mjs applies the same pin to bundled closures.
 export PAPERCLIP_BUNDLED_ZOD_VERSION="$ZOD_VERSION"
 
+# The CLI is packed like the workspace packages: build-npm.sh can give it
+# bundleDependencies too, and `npm pack` over the pnpm-linked node_modules then
+# crashes npm ("Exit handler never called!", ANU-1605).
 INDEX=0
-for DIR in "${PACKAGE_DIRS[@]}"; do
+for DIR in "${PACKAGE_DIRS[@]}" cli; do
   BUNDLED="$(node -e '
     const pkg = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
     const bundled = pkg.bundleDependencies ?? pkg.bundledDependencies ?? [];
@@ -99,8 +102,6 @@ for DIR in "${PACKAGE_DIRS[@]}"; do
   fi
   INDEX=$((INDEX + 1))
 done
-
-(cd "$REPO_ROOT/cli" && npm pack --pack-destination "$STAGING")
 
 mapfile -t TARBALLS < <(find "$STAGING" -maxdepth 1 -name '*.tgz' -printf '%f\n' | sort)
 CLI_TARBALL="paperclipai-${VERSION}.tgz"
